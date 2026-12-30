@@ -1,8 +1,8 @@
 <!--
-Sync Impact Report:
-- Version change: 1.2.0 -> 1.3.0
-- Modified principles: none
-- Added sections: VI. Documentation Language; VII. Host-Side GoogleTest
+- Sync Impact Report:
+- - Version change: 1.5.0 -> 1.5.1
+- Modified principles: VIII. Source and Test Comments
+- Added sections: IX. Shared Resource Initialization
 - Removed sections: none
 - Follow-up TODOs: none
 -->
@@ -58,6 +58,18 @@ examples, build files, and documentation.
 GoogleTestはCMakeの`FetchContent`で取得しなければならない。実機依存の動作については無理にホスト
 テスト対象を作成せず、実機で確認する。
 
+### VIII. Source and Test Comments
+
+ソースコードとテストコードのコメントは、日本語または英語で記述しなければならない。英語の方が内容を
+明確に伝えられる場合は英語を使用してよい。コメントは処理内容の単純な言い換えを避け、「なぜそうするのか」
+「なぜその値なのか」を説明しなければならない。公開関数はヘッダ側に用途、引数、戻り値を記述しなければならない。
+
+### IX. Shared Resource Initialization
+
+共有資源（I2Cバス、GPIO、タイマなど）の初期化は、個別の機器ドライバの中に置いてはならない。
+バスやピンの初期化は専用モジュールに分離し、機器ドライバは初期化済みのバスを受け取って使用しなければならない。
+ピン割り当ては1か所に集約し、各ドライバに散らしてはならない。初期化の順序はmain側で明示しなければならない。
+
 ## Technology Constraints
 
 The project MUST target Raspberry Pi Pico 2 W and use C11 where supported by the Pico SDK. Build
@@ -83,4 +95,4 @@ MINOR for new or materially expanded principles or sections, and PATCH for clari
 non-semantic refinements. The ratification date records initial adoption; the last amended date
 records the latest approved change.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-30
+**Version**: 1.5.1 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-30

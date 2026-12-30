@@ -1,16 +1,13 @@
 #include "oled.h"
 
 #include "hardware/i2c.h"
-#include "pico/stdlib.h"
 
-#define OLED_I2C i2c0
-#define OLED_SDA_PIN 4
-#define OLED_SCL_PIN 5
-#define OLED_I2C_BAUDRATE 400000
 #define OLED_PAGES (OLED_HEIGHT / 8)
 
 static uint8_t frame_buffer[OLED_WIDTH * OLED_PAGES];
+static i2c_inst_t *oled_i2c;
 
+/* 各文字を横5ピクセル・縦7ピクセルのビット列で保持し、描画処理から文字形状を分離する。 */
 static const uint8_t font_5x7[][5] = {
     {0x00, 0x00, 0x00, 0x00, 0x00}, /* space */
     {0x00, 0x00, 0x5F, 0x00, 0x00}, /* ! */
@@ -112,10 +109,11 @@ static const uint8_t font_5x7[][5] = {
 static bool oled_write_command(uint8_t command)
 {
     const uint8_t packet[] = {0x00, command};
-    return i2c_write_blocking(OLED_I2C, OLED_I2C_ADDRESS, packet, sizeof(packet), false) ==
+    return i2c_write_blocking(oled_i2c, OLED_I2C_ADDRESS, packet, sizeof(packet), false) ==
            (int)sizeof(packet);
 }
 
+/* 複数コマンドを送る場合も制御バイトとコマンドを同じ組で送るため、共通処理にまとめる。 */
 static bool oled_write_commands(const uint8_t *commands, size_t length)
 {
     uint8_t packet[2];
@@ -123,7 +121,7 @@ static bool oled_write_commands(const uint8_t *commands, size_t length)
     for (size_t i = 0; i < length; ++i) {
         packet[0] = 0x00;
         packet[1] = commands[i];
-        if (i2c_write_blocking(OLED_I2C, OLED_I2C_ADDRESS, packet, sizeof(packet), false) !=
+        if (i2c_write_blocking(oled_i2c, OLED_I2C_ADDRESS, packet, sizeof(packet), false) !=
             (int)sizeof(packet)) {
             return false;
         }
@@ -132,7 +130,7 @@ static bool oled_write_commands(const uint8_t *commands, size_t length)
     return true;
 }
 
-bool oled_init(void)
+bool oled_init(i2c_inst_t *i2c)
 {
     static const uint8_t init_commands[] = {
         0xAE,       /* display off */
@@ -153,16 +151,16 @@ bool oled_init(void)
         0xAF        /* display on */
     };
 
-    i2c_init(OLED_I2C, OLED_I2C_BAUDRATE);
-    gpio_set_function(OLED_SDA_PIN, GPIO_FUNC_I2C);
-    gpio_set_function(OLED_SCL_PIN, GPIO_FUNC_I2C);
-    gpio_pull_up(OLED_SDA_PIN);
-    gpio_pull_up(OLED_SCL_PIN);
+    if (i2c == NULL) {
+        return false;
+    }
 
+    oled_i2c = i2c;
     oled_clear();
     return oled_write_commands(init_commands, sizeof(init_commands));
 }
 
+/* フレームバッファを全消去してから転送することで、前回表示の残像を防ぐ。 */
 void oled_clear(void)
 {
     for (size_t i = 0; i < sizeof(frame_buffer); ++i) {
@@ -207,6 +205,7 @@ void oled_draw_string(size_t x, size_t y, const char *text)
     }
 }
 
+/* OLEDはページ単位で転送するため、フレームバッファを128列ずつ分割して送る。 */
 bool oled_display(void)
 {
     uint8_t packet[OLED_WIDTH + 1];
@@ -227,7 +226,7 @@ bool oled_display(void)
             packet[column + 1] = frame_buffer[page * OLED_WIDTH + column];
         }
 
-        if (i2c_write_blocking(OLED_I2C, OLED_I2C_ADDRESS, packet, sizeof(packet), false) !=
+        if (i2c_write_blocking(oled_i2c, OLED_I2C_ADDRESS, packet, sizeof(packet), false) !=
             (int)sizeof(packet)) {
             return false;
         }

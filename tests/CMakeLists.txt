@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.14)
 
-project(alarm-clock-host-tests LANGUAGES CXX)
+project(alarm-clock-host-tests LANGUAGES C CXX)
 
 include(FetchContent)
 
@@ -17,9 +17,13 @@ enable_testing()
 
 add_executable(alarm_clock_host_tests
     test_smoke.cpp
+    test_sht41.cpp
+    ../sht41_math.c
 )
 
 target_link_libraries(alarm_clock_host_tests PRIVATE GTest::gtest_main)
+
+target_include_directories(alarm_clock_host_tests PRIVATE ${CMAKE_CURRENT_LIST_DIR}/..)
 
 include(GoogleTest)
 gtest_discover_tests(alarm_clock_host_tests)
