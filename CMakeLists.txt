@@ -35,7 +35,8 @@ pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(alarm-clock alarm-clock.c hardware_init.c oled.c sht41.c sht41_math.c)
+add_executable(alarm-clock alarm-clock.c hardware_init.c oled.c sht41.c sht41_math.c
+        clock_time.c wifi_ntp.c)
 
 pico_set_program_name(alarm-clock "alarm-clock")
 pico_set_program_version(alarm-clock "0.1")
@@ -47,17 +48,14 @@ pico_enable_stdio_usb(alarm-clock 1)
 # Add the standard library to the build
 target_link_libraries(alarm-clock
         pico_stdlib
-        hardware_i2c)
+        hardware_i2c
+        pico_cyw43_arch_lwip_threadsafe_background
+        pico_lwip_sntp)
 
 # Add the standard include files to the build
 target_include_directories(alarm-clock PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
 )
-
-# Add any user requested libraries
-target_link_libraries(alarm-clock 
-        pico_cyw43_arch_none
-        )
 
 pico_add_extra_outputs(alarm-clock)
 

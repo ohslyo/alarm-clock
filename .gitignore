@@ -1,3 +1,4 @@
 build
 tests/build
+wifi_config.h
 !.vscode/*

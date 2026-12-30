@@ -1,6 +1,10 @@
 #ifndef _LWIPOPTS_EXAMPLE_COMMONH_H
 #define _LWIPOPTS_EXAMPLE_COMMONH_H
 
+#include <stdint.h>
+
+void wifi_ntp_set_utc(uint64_t utc_seconds);
+
 
 // Common settings used in most of the pico_w examples
 // (see https://www.nongnu.org/lwip/2_1_x/group__lwip__opts.html for details)
@@ -53,6 +57,10 @@
 #define LWIP_NETIF_TX_SINGLE_PBUF   1
 #define DHCP_DOES_ARP_CHECK         0
 #define LWIP_DHCP_DOES_ACD_CHECK    0
+
+#define LWIP_SNTP                    1
+#define SNTP_SERVER_DNS              1
+#define SNTP_SET_SYSTEM_TIME(sec)    wifi_ntp_set_utc(sec)
 
 #ifndef NDEBUG
 #define LWIP_DEBUG                  1
