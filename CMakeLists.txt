@@ -55,8 +55,7 @@ target_include_directories(alarm-clock PRIVATE
 
 # Add any user requested libraries
 target_link_libraries(alarm-clock 
-        hardware_i2c
-        pico_cyw43_arch_lwip_threadsafe_background
+        pico_cyw43_arch_none
         )
 
 pico_add_extra_outputs(alarm-clock)
