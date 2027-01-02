@@ -5,6 +5,12 @@
 #define SECONDS_PER_DAY 86400ULL
 #define JST_OFFSET_SECONDS 32400ULL
 
+/*
+ * 目的: UNIXエポック日数を年月日へ変換する。
+ * 引数: daysはエポック起点からの日数、year/month/dayは変換出力先。
+ * 戻り値: 年月日の計算が完了した場合はtrue。
+ * 処理の先頭: 400年周期へ正規化し、閏年を含む暦計算を安定させる。
+ */
 static bool civil_from_days(int64_t days, int *year, unsigned int *month,
                             unsigned int *day)
 {
@@ -30,13 +36,26 @@ static bool civil_from_days(int64_t days, int *year, unsigned int *month,
     return true;
 }
 
+/*
+ * 目的: UTCエポック秒へ日本標準時の9時間を加算する。
+ * 引数: utc_secondsはUTCエポック秒。
+ * 戻り値: 日本標準時のエポック秒。
+ * 処理の先頭: 固定オフセットを加算し、以降の日付変換をJST基準で行えるようにする。
+ */
 uint64_t clock_time_to_jst(uint64_t utc_seconds)
 {
     return utc_seconds + JST_OFFSET_SECONDS;
 }
 
+/*
+ * 目的: エポック秒を日付、時刻、曜日を含む構造体へ変換する。
+ * 引数: epoch_secondsは変換対象、outは変換結果の出力先。
+ * 戻り値: 出力先が有効で変換できた場合はtrue。
+ * 処理の先頭: 出力先を検証し、不正なポインタへの書き込みを防ぐ。
+ */
 bool clock_time_from_epoch(uint64_t epoch_seconds, clock_time *out)
 {
+    /* 目的: 出力先がない場合は構造体へ書き込まず失敗を返す。 */
     if (out == NULL) {
         return false;
     }
@@ -59,11 +78,18 @@ bool clock_time_from_epoch(uint64_t epoch_seconds, clock_time *out)
     return true;
 }
 
+/*
+ * 目的: 変換済み時刻を画面用の日付文字列へ整形する。
+ * 引数: valueは時刻、bufferは出力先、sizeは出力先サイズ。
+ * 戻り値: 書式化に成功した場合はtrue。
+ * 処理の先頭: 値と出力先を検証し、不正な曜日や短いバッファでの処理を防ぐ。
+ */
 bool clock_time_format_date(const clock_time *value, char *buffer, size_t size)
 {
     static const char *const weekdays[] = {"Sun", "Mon", "Tue", "Wed",
                                            "Thu", "Fri", "Sat"};
 
+    /* 目的: 入力値と曜日範囲を検査し、不正な文字列化を防ぐ。 */
     if (value == NULL || buffer == NULL || value->weekday >= 7U) {
         return false;
     }
@@ -72,8 +98,15 @@ bool clock_time_format_date(const clock_time *value, char *buffer, size_t size)
                     value->month, value->day, weekdays[value->weekday]) > 0;
 }
 
+/*
+ * 目的: 変換済み時刻を24時間制の時刻文字列へ整形する。
+ * 引数: valueは時刻、bufferは出力先、sizeは出力先サイズ。
+ * 戻り値: 書式化に成功した場合はtrue。
+ * 処理の先頭: 出力引数を検証し、不正なポインタへの書き込みを防ぐ。
+ */
 bool clock_time_format_time(const clock_time *value, char *buffer, size_t size)
 {
+    /* 目的: 入力と出力ポインタを検査し、不正な書き込みを防ぐ。 */
     if (value == NULL || buffer == NULL) {
         return false;
     }

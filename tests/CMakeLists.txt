@@ -19,8 +19,10 @@ add_executable(alarm_clock_host_tests
     test_smoke.cpp
     test_sht41.cpp
     test_clock_time.cpp
+    test_holiday_logic.cpp
     ../sht41_math.c
     ../clock_time.c
+    ../holiday_logic.c
 )
 
 target_link_libraries(alarm_clock_host_tests PRIVATE GTest::gtest_main)

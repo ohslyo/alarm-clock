@@ -1,8 +1,8 @@
 <!--
 - Sync Impact Report:
-- - Version change: 1.5.0 -> 1.5.1
-- Modified principles: VIII. Source and Test Comments
-- Added sections: IX. Shared Resource Initialization
+- - Version change: 1.6.0 -> 1.7.0
+- Modified principles: Development Workflow
+- Added sections: none
 - Removed sections: none
 - Follow-up TODOs: none
 -->
@@ -62,7 +62,13 @@ GoogleTestはCMakeの`FetchContent`で取得しなければならない。実機
 
 ソースコードとテストコードのコメントは、日本語または英語で記述しなければならない。英語の方が内容を
 明確に伝えられる場合は英語を使用してよい。コメントは処理内容の単純な言い換えを避け、「なぜそうするのか」
-「なぜその値なのか」を説明しなければならない。公開関数はヘッダ側に用途、引数、戻り値を記述しなければならない。
+「なぜその値なのか」を説明しなければならない。すべての関数定義の直前には、関数の目的、各引数の意味、
+戻り値の意味、処理の先頭で行う理由を記述しなければならない。処理の先頭には、当該処理ブロックが何を
+達成するために存在するかを簡潔に記述しなければならない。公開関数はヘッダ側にも用途、引数、戻り値を
+記述しなければならない。
+すべての `if`、`else if`、`else`、`for`、`while` の各制御ブロックの直前には、そのブロックが何を判定、
+繰り返し、または分岐させるのかを記述しなければならない。制御ブロックの本文が複数段階で構成される場合は、
+各段階の目的も本文内の対応位置に記述しなければならない。
 
 ### IX. Shared Resource Initialization
 
@@ -78,6 +84,12 @@ artifacts and local SDK/toolchain files MUST NOT be committed unless explicitly 
 project and safe to distribute.
 
 ## Development Workflow
+
+修正指示を受けた実装者は、変更を開始する前に対象範囲、前提、完了条件を整理し、指示との認識に曖昧さ、
+複数解釈、既存設計との矛盾がある場合は、ユーザーとすり合わせを行わなければならない。実装者は推測で
+変更を進めず、認識が一致したことを確認してから実装へ進む。すり合わせでは、変更対象のファイル、想定する
+動作、確認方法、未決事項を明示しなければならない。指示の意図が明確で認識のずれがない場合は、すり合わせ
+の確認を省略してよい。
 
 Each stage MUST have: (1) a small implementation scope, (2) an expected hardware behavior, and
 (3) a clean Pico SDK build with no warnings. Before a stage is considered complete, the implementer
@@ -95,4 +107,4 @@ MINOR for new or materially expanded principles or sections, and PATCH for clari
 non-semantic refinements. The ratification date records initial adoption; the last amended date
 records the latest approved change.
 
-**Version**: 1.5.1 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-30
+**Version**: 1.7.0 | **Ratified**: 2026-12-30 | **Last Amended**: 2027-01-02

@@ -24,6 +24,8 @@ if (EXISTS ${picoVscode})
 endif()
 # ====================================================================================
 set(PICO_BOARD pico2_w CACHE STRING "Board type")
+set(PICO_STACK_SIZE 4096 CACHE STRING "Core0 stack size")
+set(PICO_CORE1_STACK_SIZE 4096 CACHE STRING "Core1 stack size")
 
 # Pull in Raspberry Pi Pico SDK (must be before project)
 include(pico_sdk_import.cmake)
@@ -36,7 +38,7 @@ pico_sdk_init()
 # Add executable. Default name is the project name, version 0.1
 
 add_executable(alarm-clock alarm-clock.c hardware_init.c oled.c sht41.c sht41_math.c
-        clock_time.c wifi_ntp.c)
+        clock_time.c wifi_ntp.c holiday_logic.c holidays_jp.c)
 
 pico_set_program_name(alarm-clock "alarm-clock")
 pico_set_program_version(alarm-clock "0.1")
@@ -50,7 +52,10 @@ target_link_libraries(alarm-clock
         pico_stdlib
         hardware_i2c
         pico_cyw43_arch_lwip_threadsafe_background
-        pico_lwip_sntp)
+        pico_multicore
+        pico_lwip_sntp
+        pico_lwip_mbedtls
+        pico_mbedtls)
 
 # Add the standard include files to the build
 target_include_directories(alarm-clock PRIVATE

@@ -106,6 +106,12 @@ static const uint8_t font_5x7[][5] = {
     {0x08, 0x04, 0x08, 0x04, 0x08}, /* ~ */
 };
 
+/*
+ * 目的: OLEDへ単一の制御コマンドを送信する。
+ * 引数: commandは送信するOLEDコマンド。
+ * 戻り値: I2C送信がコマンド長と一致した場合はtrue。
+ * 処理の先頭: 制御バイトとコマンドを同じI2Cパケットへまとめる。
+ */
 static bool oled_write_command(uint8_t command)
 {
     const uint8_t packet[] = {0x00, command};
@@ -113,14 +119,21 @@ static bool oled_write_command(uint8_t command)
            (int)sizeof(packet);
 }
 
-/* 複数コマンドを送る場合も制御バイトとコマンドを同じ組で送るため、共通処理にまとめる。 */
+/*
+ * 目的: 複数のOLED制御コマンドを順番に送信する。
+ * 引数: commandsはコマンド列、lengthはコマンド数。
+ * 戻り値: 全コマンドの送信が成功した場合はtrue。
+ * 処理の先頭: 各コマンドへ制御バイトを付け、初期化処理のI2C書式を統一する。
+ */
 static bool oled_write_commands(const uint8_t *commands, size_t length)
 {
     uint8_t packet[2];
 
+    /* 目的: 各制御コマンドへ制御バイトを付けて順番に送信する。 */
     for (size_t i = 0; i < length; ++i) {
         packet[0] = 0x00;
         packet[1] = commands[i];
+        /* 目的: 一つでも送信失敗したら残りの初期化を中断する。 */
         if (i2c_write_blocking(oled_i2c, OLED_I2C_ADDRESS, packet, sizeof(packet), false) !=
             (int)sizeof(packet)) {
             return false;
@@ -130,6 +143,12 @@ static bool oled_write_commands(const uint8_t *commands, size_t length)
     return true;
 }
 
+/*
+ * 目的: OLEDの初期設定を行い、フレームバッファへ描画できる状態にする。
+ * 引数: i2cは初期化済みの共有I2Cインスタンス。
+ * 戻り値: 初期化コマンドがすべて成功した場合はtrue。
+ * 処理の先頭: I2Cを検証し、無効なバスへの設定書き込みを防ぐ。
+ */
 bool oled_init(i2c_inst_t *i2c)
 {
     static const uint8_t init_commands[] = {
@@ -151,6 +170,7 @@ bool oled_init(i2c_inst_t *i2c)
         0xAF        /* display on */
     };
 
+    /* 目的: 無効なI2CならOLED初期化を開始しない。 */
     if (i2c == NULL) {
         return false;
     }
@@ -160,41 +180,61 @@ bool oled_init(i2c_inst_t *i2c)
     return oled_write_commands(init_commands, sizeof(init_commands));
 }
 
-/* フレームバッファを全消去してから転送することで、前回表示の残像を防ぐ。 */
+/*
+ * 目的: フレームバッファを全消去し、前回表示の残像を防ぐ。
+ * 引数: なし。
+ * 戻り値: なし。
+ * 処理の先頭: バッファ全体を0で埋め、描画前に既存ピクセルを除去する。
+ */
 void oled_clear(void)
 {
+    /* 目的: フレームバッファの全ピクセルをゼロで消去する。 */
     for (size_t i = 0; i < sizeof(frame_buffer); ++i) {
         frame_buffer[i] = 0;
     }
 }
 
+/*
+ * 目的: 文字列を指定座標へ5x7フォントで描画する。
+ * 引数: x/yは描画開始座標、textは描画対象文字列。
+ * 戻り値: なし。
+ * 処理の先頭: NULL文字列を拒否し、無効な入力でフレームバッファへアクセスしない。
+ */
 void oled_draw_string(size_t x, size_t y, const char *text)
 {
+    /* 目的: NULL文字列ならフレームバッファへアクセスしない。 */
     if (text == NULL) {
         return;
     }
 
     size_t cursor_x = x;
+    /* 目的: 文字列の終端まで各文字を順番に描画する。 */
     for (size_t i = 0; text[i] != '\0'; ++i) {
         const unsigned char character = (unsigned char)text[i];
+        /* 目的: フォント表外の文字を読み込まず、表示可能文字だけ処理する。 */
         if (character < ' ' || character > '~') {
             continue;
         }
 
         const uint8_t *glyph = font_5x7[character - ' '];
+        /* 目的: 文字の横5列を順番に描画する。 */
         for (size_t column = 0; column < 5; ++column) {
             const size_t pixel_x = cursor_x + column;
+            /* 目的: 画面右端を超える列を描画せず、バッファ溢れを防ぐ。 */
             if (pixel_x >= OLED_WIDTH) {
                 break;
             }
 
             const uint8_t glyph_column = glyph[column];
+            /* 目的: 文字の縦7行を順番に描画する。 */
             for (size_t row = 0; row < 7; ++row) {
                 const size_t pixel_y = y + row;
+                /* 目的: 画面下端を超える行を描画せず、バッファ溢れを防ぐ。 */
                 if (pixel_y >= OLED_HEIGHT) {
                     break;
                 }
 
+                /* 目的: フォントビットが立っているピクセルだけをフレームバッファへ設定する。 */
                 if ((glyph_column & (1U << row)) != 0) {
                     const size_t buffer_index = pixel_x + (pixel_y / 8) * OLED_WIDTH;
                     frame_buffer[buffer_index] |= (uint8_t)(1U << (pixel_y % 8));
@@ -205,11 +245,17 @@ void oled_draw_string(size_t x, size_t y, const char *text)
     }
 }
 
-/* OLEDはページ単位で転送するため、フレームバッファを128列ずつ分割して送る。 */
+/*
+ * 目的: フレームバッファをOLEDへページ単位で転送し、表示を更新する。
+ * 引数: なし。
+ * 戻り値: 全ページと表示再開コマンドが成功した場合はtrue。
+ * 処理の先頭: ページごとのアドレス設定を送り、128列を分割して転送する。
+ */
 bool oled_display(void)
 {
     uint8_t packet[OLED_WIDTH + 1];
 
+    /* 目的: OLEDの全ページを順番に転送する。 */
     for (size_t page = 0; page < OLED_PAGES; ++page) {
         const uint8_t page_commands[] = {
             0xB0 | (uint8_t)page,
@@ -217,15 +263,18 @@ bool oled_display(void)
             0x10,
         };
 
+        /* 目的: ページアドレス設定失敗時は当該ページ転送を中断する。 */
         if (!oled_write_commands(page_commands, sizeof(page_commands))) {
             return false;
         }
 
         packet[0] = 0x40;
+        /* 目的: ページ内の全128列を送信バッファへ格納する。 */
         for (size_t column = 0; column < OLED_WIDTH; ++column) {
             packet[column + 1] = frame_buffer[page * OLED_WIDTH + column];
         }
 
+        /* 目的: ページ転送失敗時は後続ページへ進まずエラーを返す。 */
         if (i2c_write_blocking(oled_i2c, OLED_I2C_ADDRESS, packet, sizeof(packet), false) !=
             (int)sizeof(packet)) {
             return false;

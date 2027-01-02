@@ -2,6 +2,7 @@
 
 #include "clock_time.h"
 
+/* 目的: JST境界の前後で年月日変換が正しいことを確認する。引数: テスト名。戻り値: テスト結果。 */
 TEST(ClockTime, ConvertsUtcAcrossJstDateBoundary) {
     clock_time value = {};
 
@@ -14,6 +15,7 @@ TEST(ClockTime, ConvertsUtcAcrossJstDateBoundary) {
     EXPECT_EQ(value.second, 59);
 }
 
+/* 目的: 閏年日と曜日計算を確認する。引数: テスト名。戻り値: テスト結果。 */
 TEST(ClockTime, HandlesLeapYearDateAndWeekday) {
     clock_time value = {};
 
@@ -24,6 +26,7 @@ TEST(ClockTime, HandlesLeapYearDateAndWeekday) {
     EXPECT_EQ(value.weekday, 2);
 }
 
+/* 目的: 日付と時刻の表示形式を確認する。引数: テスト名。戻り値: テスト結果。 */
 TEST(ClockTime, FormatsDateAndTime) {
     clock_time value = {2026, 12, 30, 15, 4, 5, 3};
     char date[32];
