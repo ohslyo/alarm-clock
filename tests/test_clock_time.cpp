@@ -37,3 +37,11 @@ TEST(ClockTime, FormatsDateAndTime) {
     EXPECT_STREQ(date, "2026/12/30(Wed)");
     EXPECT_STREQ(time, "15:04:05");
 }
+
+/* 目的: 基準時刻へ経過マイクロ秒を加算し、ループ処理時間に依存しないことを確認する。 */
+TEST(ClockTime, AddsElapsedMonotonicTimeToBase) {
+    const uint64_t base = clock_time_to_jst(1767225600ULL);
+
+    EXPECT_EQ(clock_time_add_elapsed(base, 0ULL), base);
+    EXPECT_EQ(clock_time_add_elapsed(base, 61ULL * 1000000ULL), base + 61ULL);
+}

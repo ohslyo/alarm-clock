@@ -27,6 +27,14 @@ extern "C" {
 uint64_t clock_time_to_jst(uint64_t utc_seconds);
 
 /**
+ * 基準エポック秒へ経過マイクロ秒を加算する。
+ * 引数: base_secondsは基準時刻、elapsed_microsecondsは基準時刻からの経過時間。
+ * 戻り値: 経過時間を加算したエポック秒。
+ */
+uint64_t clock_time_add_elapsed(uint64_t base_seconds,
+                                 uint64_t elapsed_microseconds);
+
+/**
  * エポック秒を日付・曜日・時刻を含む構造体へ変換する。
  * 引数: epoch_secondsは変換対象のエポック秒。
  * 戻り値: 変換に成功した場合はtrue。

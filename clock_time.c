@@ -48,6 +48,18 @@ uint64_t clock_time_to_jst(uint64_t utc_seconds)
 }
 
 /*
+ * 目的: 基準時刻へ単調経過時間を加算し、ループ回数に依存しない時刻を得る。
+ * 引数: base_secondsは基準エポック秒、elapsed_microsecondsは基準時刻からの経過時間。
+ * 戻り値: 経過時間を加算したエポック秒。
+ * 処理の先頭: マイクロ秒を秒へ変換して基準時刻へ加算する。
+ */
+uint64_t clock_time_add_elapsed(uint64_t base_seconds,
+                                uint64_t elapsed_microseconds)
+{
+    return base_seconds + elapsed_microseconds / 1000000ULL;
+}
+
+/*
  * 目的: エポック秒を日付、時刻、曜日を含む構造体へ変換する。
  * 引数: epoch_secondsは変換対象、outは変換結果の出力先。
  * 戻り値: 出力先が有効で変換できた場合はtrue。

@@ -95,6 +95,19 @@ int main()
 
     /* 目的: センサ、通信、表示、祝日更新を常時周期的に実行する。 */
     while (true) {
+        static absolute_time_t next_display_at;
+        static bool display_schedule_initialized;
+        static uint64_t previous_utc;
+        static uint64_t local_seconds_base;
+        static absolute_time_t local_clock_synced_at;
+        static bool local_clock_synced;
+        static uint32_t local_seconds;
+
+        if (!display_schedule_initialized) {
+            next_display_at = make_timeout_time_ms(1000);
+            display_schedule_initialized = true;
+        }
+
         sht41_readings readings;
         char temperature_text[24];
         char humidity_text[24];
@@ -104,17 +117,23 @@ int main()
         int32_t temperature_integer = 0;
         int32_t temperature_fraction = 0;
         uint64_t utc = wifi_ntp_get_utc();
-        static uint64_t previous_utc;
-        static uint32_t local_seconds;
 
-        /* 目的: 取得済み時刻がある場合だけ日付・時刻の基準を更新する。 */
+        /* 目的: 同期時だけ基準時刻と単調時刻を更新し、以降は経過時間から表示時刻を算出する。 */
         if (utc != 0) {
-            /* 目的: 新しい同期時刻なら絶対時刻へ置換し、同じ時刻なら1秒ずつ進める。 */
             if (utc != previous_utc) {
                 previous_utc = utc;
-                local_seconds = (uint32_t)(utc + 32400ULL);
-            } else {
-                local_seconds += 1U;
+                local_seconds_base = clock_time_to_jst(utc);
+                local_clock_synced_at = get_absolute_time();
+                local_clock_synced = true;
+            }
+
+            if (local_clock_synced) {
+                const int64_t elapsed_microseconds =
+                    absolute_time_diff_us(local_clock_synced_at, get_absolute_time());
+                local_seconds =
+                    (uint32_t)clock_time_add_elapsed(
+                        local_seconds_base,
+                        elapsed_microseconds > 0 ? (uint64_t)elapsed_microseconds : 0ULL);
             }
         }
         clock_time jst;
@@ -243,7 +262,8 @@ int main()
             }
         }
 
-        /* 接続試行を約1秒ごとに繰り返しつつ、センサと画面更新を停止させない。 */
-        sleep_ms(1000);
+        /* 目的: センサと画面処理の時間を含めても、絶対更新時刻から約1秒間隔を保つ。 */
+        sleep_until(next_display_at);
+        next_display_at = delayed_by_ms(next_display_at, 1000);
     }
 }
