@@ -35,6 +35,14 @@ uint64_t clock_time_add_elapsed(uint64_t base_seconds,
                                  uint64_t elapsed_microseconds);
 
 /**
+ * UTCマイクロ秒から次の秒境界までのマイクロ秒を返す。
+ * 引数: epoch_microsecondsはUTCエポックマイクロ秒。
+ * 戻り値: 次の秒境界までのマイクロ秒。
+ */
+uint64_t clock_time_microseconds_until_next_second(
+    uint64_t epoch_microseconds);
+
+/**
  * エポック秒を日付・曜日・時刻を含む構造体へ変換する。
  * 引数: epoch_secondsは変換対象のエポック秒。
  * 戻り値: 変換に成功した場合はtrue。

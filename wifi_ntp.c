@@ -12,7 +12,8 @@
 #define WIFI_CONNECT_TIMEOUT_MS 1000
 #define WIFI_RETRY_INTERVAL_MS 30000
 
-static volatile uint64_t utc_seconds;
+static volatile wifi_ntp_time ntp_time;
+static volatile uint32_t sync_generation;
 static absolute_time_t next_retry_at;
 
 /*
@@ -68,24 +69,48 @@ bool wifi_ntp_connect(void)
 }
 
 /*
- * 目的: SNTPから保存したUTCエポック秒を呼び出し側へ渡す。
- * 引数: なし。
- * 戻り値: 取得済みUTCエポック秒。未取得時は0。
- * 処理の先頭: 保存済み共有変数を読み出す。
+ * 目的: 同期基準を一貫した世代として呼び出し側へ渡す。
+ * 引数: outは同期基準の出力先。
+ * 戻り値: 同期済みの場合はtrue。
+ * 処理の先頭: 奇数世代や世代変更を検査し、更新途中の組を返さない。
  */
-uint64_t wifi_ntp_get_utc(void)
+bool wifi_ntp_get_time(wifi_ntp_time *out)
 {
-    return utc_seconds;
+    if (out == NULL) {
+        return false;
+    }
+
+    while (true) {
+        const uint32_t before = sync_generation;
+        if ((before & 1U) != 0U) {
+            continue;
+        }
+
+        out->epoch_microseconds = ntp_time.epoch_microseconds;
+        out->monotonic_at_sync = ntp_time.monotonic_at_sync;
+        out->generation = ntp_time.generation;
+        const uint32_t after = sync_generation;
+        if (before == after && out->generation != 0U) {
+            return true;
+        }
+    }
 }
 
 /*
- * 目的: SNTPコールバックで通知されたUTC時刻を共有状態へ保存する。
- * 引数: secondsはSNTPが通知したUTCエポック秒。
+ * 目的: SNTPコールバックで通知されたUTC時刻と受信時の単調時刻を共有状態へ保存する。
+ * 引数: utc_secondsはUTCエポック秒、utc_microsecondsは秒内マイクロ秒。
  * 戻り値: なし。
- * 処理の先頭: 時刻を更新してからシリアルへ記録し、同期時刻の到達を確認できるようにする。
+ * 処理の先頭: 世代を奇数へ更新してから基準を保存し、偶数世代へ戻して完了を示す。
  */
-void wifi_ntp_set_utc(uint64_t seconds)
+void wifi_ntp_set_utc_microseconds(uint64_t utc_seconds,
+                                   uint32_t utc_microseconds)
 {
-    utc_seconds = seconds;
-    printf("SNTP UTC updated: %llu\n", (unsigned long long)seconds);
+    sync_generation++;
+    ntp_time.epoch_microseconds =
+        utc_seconds * 1000000ULL + utc_microseconds;
+    ntp_time.monotonic_at_sync = get_absolute_time();
+    ntp_time.generation = sync_generation;
+    sync_generation++;
+    printf("SNTP UTC updated: %llu.%06u\n",
+           (unsigned long long)utc_seconds, (unsigned int)utc_microseconds);
 }

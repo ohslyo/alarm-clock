@@ -60,6 +60,23 @@ uint64_t clock_time_add_elapsed(uint64_t base_seconds,
 }
 
 /*
+ * 目的: UTCマイクロ秒を次の秒境界へ揃えるための待ち時間を算出する。
+ * 引数: epoch_microsecondsはUTCエポックマイクロ秒。
+ * 戻り値: 次の秒境界までのマイクロ秒。
+ * 処理の先頭: 秒内の余りを除いた次の整数秒までの距離を返す。
+ */
+uint64_t clock_time_microseconds_until_next_second(
+    uint64_t epoch_microseconds)
+{
+    const uint64_t microseconds_in_second =
+        epoch_microseconds % 1000000ULL;
+
+    return microseconds_in_second == 0ULL
+               ? 1000000ULL
+               : 1000000ULL - microseconds_in_second;
+}
+
+/*
  * 目的: エポック秒を日付、時刻、曜日を含む構造体へ変換する。
  * 引数: epoch_secondsは変換対象、outは変換結果の出力先。
  * 戻り値: 出力先が有効で変換できた場合はtrue。

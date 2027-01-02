@@ -4,7 +4,10 @@
 
 - `wifi_ntp_init()`: cyw43_archとSNTPを初期化し、NTPサーバを設定する。
 - `wifi_ntp_connect()`: 設定済みSSIDとパスワードで接続を開始し、接続結果を返す。
-- `wifi_ntp_get_utc()`: 取得済みUTCを返す。
+- `wifi_ntp_get_time()`: 取得済みのUTCマイクロ秒基準、受信時の単調時刻、
+  同期世代を返す。
+- `wifi_ntp_set_utc_microseconds()`: SNTPコールバックからUTCマイクロ秒と
+  受信時の単調時刻を保存する。
 
 ## 純粋時刻関数
 

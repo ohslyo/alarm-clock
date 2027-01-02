@@ -3,7 +3,8 @@
 
 #include <stdint.h>
 
-void wifi_ntp_set_utc(uint64_t utc_seconds);
+void wifi_ntp_set_utc_microseconds(uint64_t utc_seconds,
+                                   uint32_t utc_microseconds);
 
 
 // Common settings used in most of the pico_w examples
@@ -69,7 +70,8 @@ void wifi_ntp_set_utc(uint64_t utc_seconds);
 
 #define LWIP_SNTP                    1
 #define SNTP_SERVER_DNS              1
-#define SNTP_SET_SYSTEM_TIME(sec)    wifi_ntp_set_utc(sec)
+#define SNTP_SET_SYSTEM_TIME_US(sec, us) \
+    wifi_ntp_set_utc_microseconds((sec), (us))
 
 #ifndef NDEBUG
 #define LWIP_DEBUG                  1

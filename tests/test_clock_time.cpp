@@ -45,3 +45,15 @@ TEST(ClockTime, AddsElapsedMonotonicTimeToBase) {
     EXPECT_EQ(clock_time_add_elapsed(base, 0ULL), base);
     EXPECT_EQ(clock_time_add_elapsed(base, 61ULL * 1000000ULL), base + 61ULL);
 }
+
+/* 目的: 表示更新を次の整数秒境界へ揃える待ち時間を確認する。 */
+TEST(ClockTime, CalculatesMicrosecondsUntilNextSecond) {
+    EXPECT_EQ(clock_time_microseconds_until_next_second(123ULL * 1000000ULL),
+              1000000ULL);
+    EXPECT_EQ(clock_time_microseconds_until_next_second(
+                  123ULL * 1000000ULL + 250000ULL),
+              750000ULL);
+    EXPECT_EQ(clock_time_microseconds_until_next_second(
+                  123ULL * 1000000ULL + 999999ULL),
+              1ULL);
+}

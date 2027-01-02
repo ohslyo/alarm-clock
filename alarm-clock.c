@@ -97,10 +97,7 @@ int main()
     while (true) {
         static absolute_time_t next_display_at;
         static bool display_schedule_initialized;
-        static uint64_t previous_utc;
-        static uint64_t local_seconds_base;
-        static absolute_time_t local_clock_synced_at;
-        static bool local_clock_synced;
+        static uint32_t previous_sync_generation;
         static uint32_t local_seconds;
 
         if (!display_schedule_initialized) {
@@ -116,24 +113,27 @@ int main()
         int32_t temperature_tenths = 0;
         int32_t temperature_integer = 0;
         int32_t temperature_fraction = 0;
-        uint64_t utc = wifi_ntp_get_utc();
+        wifi_ntp_time ntp_time;
+        const bool time_synced = wifi_ntp_get_time(&ntp_time);
+        uint64_t utc_microseconds = 0;
 
-        /* 目的: 同期時だけ基準時刻と単調時刻を更新し、以降は経過時間から表示時刻を算出する。 */
-        if (utc != 0) {
-            if (utc != previous_utc) {
-                previous_utc = utc;
-                local_seconds_base = clock_time_to_jst(utc);
-                local_clock_synced_at = get_absolute_time();
-                local_clock_synced = true;
-            }
+        /* 目的: NTP受信時の基準へ現在までの単調経過時間を加算し、表示時刻を算出する。 */
+        if (time_synced) {
+            const int64_t elapsed_microseconds =
+                absolute_time_diff_us(ntp_time.monotonic_at_sync,
+                                      get_absolute_time());
+            utc_microseconds =
+                ntp_time.epoch_microseconds +
+                (elapsed_microseconds > 0 ? (uint64_t)elapsed_microseconds : 0ULL);
+            local_seconds =
+                (uint32_t)clock_time_to_jst(utc_microseconds / 1000000ULL);
 
-            if (local_clock_synced) {
-                const int64_t elapsed_microseconds =
-                    absolute_time_diff_us(local_clock_synced_at, get_absolute_time());
-                local_seconds =
-                    (uint32_t)clock_time_add_elapsed(
-                        local_seconds_base,
-                        elapsed_microseconds > 0 ? (uint64_t)elapsed_microseconds : 0ULL);
+            if (ntp_time.generation != previous_sync_generation) {
+                previous_sync_generation = ntp_time.generation;
+                next_display_at = delayed_by_us(
+                    get_absolute_time(),
+                    clock_time_microseconds_until_next_second(
+                        utc_microseconds));
             }
         }
         clock_time jst;
@@ -167,7 +167,7 @@ int main()
         }
 
         /* 目的: 有効なJST時刻がある場合だけ日付・時刻・祝日表示を更新する。 */
-        if (utc != 0 && clock_time_from_epoch(local_seconds, &jst) &&
+        if (time_synced && clock_time_from_epoch(local_seconds, &jst) &&
             clock_time_format_date(&jst, date_text, sizeof(date_text)) &&
             clock_time_format_time(&jst, time_text, sizeof(time_text))) {
             oled_draw_string(8, 0, date_text);
@@ -226,11 +226,11 @@ int main()
             printf("sensor error\n");
         }
 
-        printf("%s\n", utc != 0 ? "time synchronized" :
+        printf("%s\n", time_synced ? "time synchronized" :
                               (wifi_connected ? "time sync" : "wifi error"));
 
         /* 目的: 時刻同期後だけ祝日取得ワーカーの起動と更新スケジュールを管理する。 */
-        if (utc != 0 && clock_time_from_epoch(local_seconds, &jst)) {
+        if (time_synced && clock_time_from_epoch(local_seconds, &jst)) {
             /* 目的: 祝日ワーカーを一度だけCore1へ起動する。 */
             if (!holiday_worker_started) {
                 multicore_launch_core1(holiday_worker);
